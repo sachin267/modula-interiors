@@ -6,6 +6,8 @@ import {
   Building2, Briefcase, Handshake, Home, Users, Eye, Filter
 } from 'lucide-react';
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
+
 // --- Static Data ---
 const categories = [
   {
@@ -85,12 +87,91 @@ export default function HomePage() {
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterStatus, setNewsletterStatus] = useState('idle'); // idle | loading | success | error
   const [newsletterError, setNewsletterError] = useState('');
+  const [quoteForm, setQuoteForm] = useState({
+    customerType: 'b2c',
+    enquiryType: 'Modular Kitchen',
+    companyName: '',
+    fullName: '',
+    phone: '',
+    location: '',
+    notes: ''
+  });
+  const [quoteError, setQuoteError] = useState('');
+  const [quoteLoading, setQuoteLoading] = useState(false);
+  const [quoteSubmitted, setQuoteSubmitted] = useState(false);
+  const [orderForm, setOrderForm] = useState({
+    customerType: 'b2c',
+    enquiryType: 'Modular Kitchens',
+    companyName: '',
+    fullName: '',
+    phone: '',
+    location: '',
+    scaleOrArea: '',
+    notes: ''
+  });
+  const [orderError, setOrderError] = useState('');
+  const [orderLoading, setOrderLoading] = useState(false);
 
   // Handle Order Modal Trigger
   const openOrderModal = (productName = 'Modular Kitchens') => {
     setSelectedOrder(productName);
+    setOrderForm({
+      customerType: 'b2c',
+      enquiryType: productName,
+      companyName: '',
+      fullName: '',
+      phone: '',
+      location: '',
+      scaleOrArea: '',
+      notes: ''
+    });
     setIsOrderModalOpen(true);
     setOrderSubmitted(false);
+    setOrderError('');
+    setOrderLoading(false);
+  };
+
+  const handleQuoteSubmit = async (e) => {
+    e.preventDefault();
+    setQuoteLoading(true);
+    setQuoteError('');
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/quotes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customerType: contactCustomerType,
+          enquiryType: quoteForm.enquiryType,
+          companyName: quoteForm.companyName,
+          fullName: quoteForm.fullName,
+          phone: quoteForm.phone,
+          location: quoteForm.location,
+          notes: quoteForm.notes
+        })
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Unable to submit quote request');
+      }
+
+      setQuoteSubmitted(true);
+      setQuoteForm({
+        customerType: contactCustomerType,
+        enquiryType: quoteForm.enquiryType,
+        companyName: '',
+        fullName: '',
+        phone: '',
+        location: '',
+        notes: ''
+      });
+    } catch (err) {
+      setQuoteError(err.message || 'Unable to submit quote request. Please try again.');
+    } finally {
+      setQuoteLoading(false);
+    }
   };
 
   // Handle Newsletter Subscription Submit
@@ -110,22 +191,58 @@ export default function HomePage() {
     setNewsletterError('');
 
     try {
-      // TODO: Replace '/api/newsletter' with your real backend endpoint once it's ready.
-      const response = await fetch('/api/newsletter', {
+      const response = await fetch(`${API_BASE_URL}/api/newsletter/subscriptions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: trimmedEmail }),
       });
 
+      const data = await response.json().catch(() => ({}));
+
       if (!response.ok) {
-        throw new Error('Subscription failed');
+        throw new Error(data.message || 'Subscription failed');
       }
 
       setNewsletterStatus('success');
       setNewsletterEmail('');
     } catch (err) {
       setNewsletterStatus('error');
-      setNewsletterError('Something went wrong. Please try again later.');
+      setNewsletterError(err.message || 'Something went wrong. Please try again later.');
+    }
+  };
+
+  const handleOrderSubmit = async (e) => {
+    e.preventDefault();
+    setOrderLoading(true);
+    setOrderError('');
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customerType: orderCustomerType,
+          enquiryType: orderForm.enquiryType,
+          companyName: orderForm.companyName,
+          fullName: orderForm.fullName,
+          phone: orderForm.phone,
+          location: orderForm.location,
+          scaleOrArea: orderForm.scaleOrArea,
+          notes: orderForm.notes
+        })
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Unable to submit request');
+      }
+
+      setOrderSubmitted(true);
+    } catch (err) {
+      setOrderError(err.message || 'Unable to submit request. Please try again.');
+    } finally {
+      setOrderLoading(false);
     }
   };
 
@@ -483,72 +600,126 @@ export default function HomePage() {
             </div>
 
             <div className="lg:w-1/2 w-full">
-              <form className="bg-stone-50 p-6 md:p-8 rounded-2xl border border-stone-200">
+              <form onSubmit={handleQuoteSubmit} className="bg-stone-50 p-6 md:p-8 rounded-2xl border border-stone-200">
                 <h3 className="text-2xl font-bold text-stone-900 mb-6">Request a Quote</h3>
                 
                 {/* B2C / B2B Toggle */}
                 <div className="flex p-1 bg-stone-200/60 rounded-xl mb-6">
                   <button 
                     type="button"
-                    onClick={() => setContactCustomerType('b2c')}
+                    onClick={() => {
+                      setContactCustomerType('b2c');
+                      setQuoteForm((prev) => ({ ...prev, customerType: 'b2c' }));
+                    }}
                     className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all flex justify-center items-center gap-2 ${contactCustomerType === 'b2c' ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500 hover:text-stone-700'}`}
                   >
                     <Home size={16} /> Individual / Home
                   </button>
                   <button 
                     type="button"
-                    onClick={() => setContactCustomerType('b2b')}
+                    onClick={() => {
+                      setContactCustomerType('b2b');
+                      setQuoteForm((prev) => ({ ...prev, customerType: 'b2b' }));
+                    }}
                     className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all flex justify-center items-center gap-2 ${contactCustomerType === 'b2b' ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500 hover:text-stone-700'}`}
                   >
                     <Briefcase size={16} /> Business / Bulk
                   </button>
                 </div>
 
-                <div className="space-y-4">
-                  {contactCustomerType === 'b2b' && (
-                    <div>
-                      <label className="block text-sm font-medium text-stone-700 mb-1">Company / Firm Name</label>
-                      <input type="text" className="w-full px-4 py-3 rounded-lg border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-shadow" placeholder="e.g. Acme Builders Pvt Ltd" />
-                    </div>
-                  )}
-                  <div>
-                    <label className="block text-sm font-medium text-stone-700 mb-1">Full Name</label>
-                    <input type="text" className="w-full px-4 py-3 rounded-lg border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-shadow" placeholder="John Doe" />
+                {quoteSubmitted ? (
+                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
+                    Thank you! Your quote request has been received and our team will contact you shortly.
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                ) : (
+                  <div className="space-y-4">
+                    {contactCustomerType === 'b2b' && (
+                      <div>
+                        <label className="block text-sm font-medium text-stone-700 mb-1">Company / Firm Name</label>
+                        <input
+                          type="text"
+                          value={quoteForm.companyName}
+                          onChange={(e) => setQuoteForm((prev) => ({ ...prev, companyName: e.target.value }))}
+                          className="w-full px-4 py-3 rounded-lg border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-shadow"
+                          placeholder="e.g. Acme Builders Pvt Ltd"
+                        />
+                      </div>
+                    )}
                     <div>
-                      <label className="block text-sm font-medium text-stone-700 mb-1">Phone Number</label>
-                      <input type="tel" className="w-full px-4 py-3 rounded-lg border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-shadow" placeholder="+91" />
+                      <label className="block text-sm font-medium text-stone-700 mb-1">Full Name</label>
+                      <input
+                        type="text"
+                        required
+                        value={quoteForm.fullName}
+                        onChange={(e) => setQuoteForm((prev) => ({ ...prev, fullName: e.target.value }))}
+                        className="w-full px-4 py-3 rounded-lg border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-shadow"
+                        placeholder="John Doe"
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-stone-700 mb-1">Phone Number</label>
+                        <input
+                          type="tel"
+                          required
+                          value={quoteForm.phone}
+                          onChange={(e) => setQuoteForm((prev) => ({ ...prev, phone: e.target.value }))}
+                          className="w-full px-4 py-3 rounded-lg border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-shadow"
+                          placeholder="+91"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-stone-700 mb-1">City</label>
+                        <input
+                          type="text"
+                          required
+                          value={quoteForm.location}
+                          onChange={(e) => setQuoteForm((prev) => ({ ...prev, location: e.target.value }))}
+                          className="w-full px-4 py-3 rounded-lg border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-shadow"
+                          placeholder="Pune"
+                        />
+                      </div>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-stone-700 mb-1">City</label>
-                      <input type="text" className="w-full px-4 py-3 rounded-lg border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-shadow" placeholder="Pune" />
+                      <label className="block text-sm font-medium text-stone-700 mb-1">Interested In</label>
+                      <select
+                        value={quoteForm.enquiryType}
+                        onChange={(e) => setQuoteForm((prev) => ({ ...prev, enquiryType: e.target.value }))}
+                        className="w-full px-4 py-3 rounded-lg border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-shadow bg-white"
+                      >
+                        {contactCustomerType === 'b2c' ? (
+                          <>
+                            <option value="Modular Kitchen">Modular Kitchen</option>
+                            <option value="Wardrobes">Wardrobes</option>
+                            <option value="Full Home Interior">Full Home Interior</option>
+                            <option value="TV Unit / Other">TV Unit / Other</option>
+                          </>
+                        ) : (
+                          <>
+                            <option value="Bulk Residential Project">Bulk Residential Project</option>
+                            <option value="Architectural Partnership">Architectural Partnership</option>
+                            <option value="Dealership Enquiry">Dealership Enquiry</option>
+                            <option value="Commercial Office Fit-outs">Commercial Office Fit-outs</option>
+                          </>
+                        )}
+                      </select>
                     </div>
+                    <div>
+                      <label className="block text-sm font-medium text-stone-700 mb-1">Project Notes</label>
+                      <textarea
+                        value={quoteForm.notes}
+                        onChange={(e) => setQuoteForm((prev) => ({ ...prev, notes: e.target.value }))}
+                        className="w-full px-4 py-3 rounded-lg border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-shadow resize-none"
+                        rows="3"
+                        placeholder="Tell us about your requirements"
+                      />
+                    </div>
+                    {quoteError && <p className="text-sm text-red-600">{quoteError}</p>}
+                    <button disabled={quoteLoading} type="submit" className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-4 rounded-lg mt-4 transition-colors disabled:opacity-70">
+                      {quoteLoading ? 'Submitting...' : 'Submit Request'}
+                    </button>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-stone-700 mb-1">Interested In</label>
-                    <select className="w-full px-4 py-3 rounded-lg border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-shadow bg-white">
-                      {contactCustomerType === 'b2c' ? (
-                        <>
-                          <option>Modular Kitchen</option>
-                          <option>Wardrobes</option>
-                          <option>Full Home Interior</option>
-                          <option>TV Unit / Other</option>
-                        </>
-                      ) : (
-                        <>
-                          <option>Bulk Residential Project</option>
-                          <option>Architectural Partnership</option>
-                          <option>Dealership Enquiry</option>
-                          <option>Commercial Office Fit-outs</option>
-                        </>
-                      )}
-                    </select>
-                  </div>
-                  <button type="button" className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-4 rounded-lg mt-4 transition-colors">
-                    Submit Request
-                  </button>
-                </div>
+                )}
               </form>
             </div>
 
@@ -814,17 +985,17 @@ export default function HomePage() {
 
                   <form 
                     className="space-y-5" 
-                    onSubmit={(e) => { 
-                      e.preventDefault(); 
-                      setOrderSubmitted(true); 
-                    }}
+                    onSubmit={handleOrderSubmit}
                   >
                     <div>
                       <label className="block text-sm font-bold text-stone-700 mb-2">{orderCustomerType === 'b2b' ? 'Enquiry Type' : 'Selected Module'}</label>
                       <select 
                         className="w-full px-4 py-3 rounded-xl border border-stone-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-stone-50/50 font-medium text-stone-900 transition-all cursor-pointer"
                         value={selectedOrder}
-                        onChange={(e) => setSelectedOrder(e.target.value)}
+                        onChange={(e) => {
+                          setSelectedOrder(e.target.value);
+                          setOrderForm((prev) => ({ ...prev, enquiryType: e.target.value }));
+                        }}
                       >
                         {orderCustomerType === 'b2c' ? (
                           <>
@@ -851,39 +1022,83 @@ export default function HomePage() {
                     {orderCustomerType === 'b2b' && (
                       <div>
                         <label className="block text-sm font-bold text-stone-700 mb-2">Company / Firm Name</label>
-                        <input required type="text" className="w-full px-4 py-3 rounded-xl border border-stone-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-stone-50/50 transition-all" placeholder="e.g. Global Designs LLP" />
+                        <input
+                          required
+                          type="text"
+                          value={orderForm.companyName}
+                          onChange={(e) => setOrderForm((prev) => ({ ...prev, companyName: e.target.value }))}
+                          className="w-full px-4 py-3 rounded-xl border border-stone-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-stone-50/50 transition-all"
+                          placeholder="e.g. Global Designs LLP"
+                        />
                       </div>
                     )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       <div>
                         <label className="block text-sm font-bold text-stone-700 mb-2">Full Name</label>
-                        <input required type="text" className="w-full px-4 py-3 rounded-xl border border-stone-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-stone-50/50 transition-all" placeholder="e.g. John Doe" />
+                        <input
+                          required
+                          type="text"
+                          value={orderForm.fullName}
+                          onChange={(e) => setOrderForm((prev) => ({ ...prev, fullName: e.target.value }))}
+                          className="w-full px-4 py-3 rounded-xl border border-stone-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-stone-50/50 transition-all"
+                          placeholder="e.g. John Doe"
+                        />
                       </div>
                       <div>
                         <label className="block text-sm font-bold text-stone-700 mb-2">Phone Number</label>
-                        <input required type="tel" className="w-full px-4 py-3 rounded-xl border border-stone-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-stone-50/50 transition-all" placeholder="+91" />
+                        <input
+                          required
+                          type="tel"
+                          value={orderForm.phone}
+                          onChange={(e) => setOrderForm((prev) => ({ ...prev, phone: e.target.value }))}
+                          className="w-full px-4 py-3 rounded-xl border border-stone-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-stone-50/50 transition-all"
+                          placeholder="+91"
+                        />
                       </div>
                     </div>
 
                     <div>
                       <label className="block text-sm font-bold text-stone-700 mb-2">{orderCustomerType === 'b2b' ? 'Project Location / City' : 'Delivery Location / Address'}</label>
-                      <input required type="text" className="w-full px-4 py-3 rounded-xl border border-stone-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-stone-50/50 transition-all" placeholder="Enter your city or full address" />
+                      <input
+                        required
+                        type="text"
+                        value={orderForm.location}
+                        onChange={(e) => setOrderForm((prev) => ({ ...prev, location: e.target.value }))}
+                        className="w-full px-4 py-3 rounded-xl border border-stone-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-stone-50/50 transition-all"
+                        placeholder="Enter your city or full address"
+                      />
                     </div>
 
                     <div>
                       <label className="block text-sm font-bold text-stone-700 mb-2">{orderCustomerType === 'b2b' ? 'Approx. Number of Units / Scale' : 'Room Area (Approx. Sq.ft)'}</label>
-                      <input type="text" className="w-full px-4 py-3 rounded-xl border border-stone-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-stone-50/50 transition-all" placeholder={orderCustomerType === 'b2b' ? "e.g., 50 Kitchens" : "e.g., 200"} />
+                      <input
+                        type="text"
+                        value={orderForm.scaleOrArea}
+                        onChange={(e) => setOrderForm((prev) => ({ ...prev, scaleOrArea: e.target.value }))}
+                        className="w-full px-4 py-3 rounded-xl border border-stone-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-stone-50/50 transition-all"
+                        placeholder={orderCustomerType === 'b2b' ? "e.g., 50 Kitchens" : "e.g., 200"}
+                      />
                     </div>
 
                     <div>
                       <label className="block text-sm font-bold text-stone-700 mb-2">Additional Notes</label>
-                      <textarea rows="3" className="w-full px-4 py-3 rounded-xl border border-stone-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none resize-none bg-stone-50/50 transition-all" placeholder="Any specific material preferences, colors, or layout ideas?"></textarea>
+                      <textarea
+                        rows="3"
+                        value={orderForm.notes}
+                        onChange={(e) => setOrderForm((prev) => ({ ...prev, notes: e.target.value }))}
+                        className="w-full px-4 py-3 rounded-xl border border-stone-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none resize-none bg-stone-50/50 transition-all"
+                        placeholder="Any specific material preferences, colors, or layout ideas?"
+                      ></textarea>
                     </div>
                     
+                    {orderError && (
+                      <p className="text-sm text-red-600">{orderError}</p>
+                    )}
+
                     <div className="pt-2">
-                      <button type="submit" className="w-full bg-stone-900 hover:bg-stone-800 text-white font-bold py-4 rounded-xl transition-all hover:shadow-xl hover:-translate-y-0.5 flex items-center justify-center gap-2">
-                        Submit Order Request <ArrowRight size={18} />
+                      <button disabled={orderLoading} type="submit" className="w-full bg-stone-900 hover:bg-stone-800 text-white font-bold py-4 rounded-xl transition-all hover:shadow-xl hover:-translate-y-0.5 flex items-center justify-center gap-2 disabled:opacity-70">
+                        {orderLoading ? 'Submitting...' : <>Submit Order Request <ArrowRight size={18} /></>}
                       </button>
                       <p className="text-center text-xs font-medium text-stone-500 mt-4 flex items-center justify-center gap-1">
                         <ShieldCheck size={14} /> 100% Free Consultation. No upfront payment.

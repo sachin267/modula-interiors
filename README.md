@@ -1,16 +1,30 @@
-# React + Vite
+# Modula Interiors
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Deployment-ready setup
 
-Currently, two official plugins are available:
+### Frontend
+- Install dependencies: `npm install`
+- Build for production: `npm run build`
+- Start preview locally: `npm run preview`
+- Set environment variable for backend URL:
+  - `VITE_API_BASE_URL=https://your-backend-domain.com`
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+### Backend
+- Build the Spring Boot app: `mvn clean package`
+- Run locally: `java -jar target/backend-0.0.1-SNAPSHOT.jar`
+- Run with production profile:
+  - `SPRING_PROFILES_ACTIVE=prod java -jar target/backend-0.0.1-SNAPSHOT.jar`
 
-## React Compiler
+### Recommended deployment targets
+- Frontend: Vercel, Netlify, or any static host
+- Backend: Render, Railway, Fly.io, Azure App Service, or AWS Elastic Beanstalk
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Required environment variables
+- `PORT` (backend port, usually set by the platform)
+- `DATABASE_URL`
+- `DB_USERNAME`
+- `DB_PASSWORD`
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+### Health check
+- Backend health endpoint: `/health`
+- H2 console: `/h2-console` (development only)
